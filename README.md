@@ -41,6 +41,14 @@ You should see something like this
 
 ## Run this Docker-Environment
 Create the folder structure:
+```
+mkdir -p /Containers
+git clone 
+mkdir -p /Containers/llama-cpp/hf-cache
+mkdir /Containers/llama-cpp/models
+mkdir /Containers/llama-cpp/open-webui
+
+```
 
 Create the Docker-Network(s):
 ```
