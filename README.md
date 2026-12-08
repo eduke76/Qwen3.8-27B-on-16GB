@@ -40,21 +40,31 @@ You should see something like this
 ```
 
 ## Run this Docker-Environment
-Create the folder structure:
-```
-mkdir -p /Containers
-git clone 
-mkdir -p /Containers/llama-cpp/hf-cache
-mkdir /Containers/llama-cpp/models
-mkdir /Containers/llama-cpp/open-webui
 
-```
-
-Create the Docker-Network(s):
+### Create the Docker-Network(s):
 ```
 docker network create frontend
 ```
-Start the Conainers with docker compose:
+
+### Create the folder structure:
+```
+mkdir -p /Containers
+cd /Containers
+git clone https://github.com/eduke76/Qwen3.8-27B-on-16GB.git
+
+mkdir -p /Containers/llama-cpp/hf-cache
+mkdir /Containers/llama-cpp/models
+mkdir /Containers/llama-cpp/open-webui
+```
+
+### Start the Conainers with docker compose:
+```
+cd /Containers/traefik
+docker compose up -d
+
+cd ../llm
+docker compose up -d
+```
 
 ```
 +-----------------------------------------------------------------------------------------+
