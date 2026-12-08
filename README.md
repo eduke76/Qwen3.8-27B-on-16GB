@@ -112,3 +112,9 @@ cp -r /Containers/opencode/ ~/.config/opencode/
 ```
 opencode
 ```
+## Configuration Details
+### Huggingface
+Use a GGUF-based model like this one: [Qwen3.8-27b-GGUF](https://huggingface.co/unsloth/Qwen3.8-27B-GGUF)
+
+## Other references
+- [llamacpp-serve](https://github.com/SpotDraft/llamacpp-serve/tree/master)
