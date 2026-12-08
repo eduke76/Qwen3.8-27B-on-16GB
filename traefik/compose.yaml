@@ -1,0 +1,59 @@
+services:
+  traefik:
+    image: "traefik"
+    domainname: your-domain.local
+    hostname: traefik
+    restart: always
+    command:
+      - "--api=true"
+      - "--api.insecure=true"
+      - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"
+      - "--entrypoints.web.address=:80"
+      - "--entrypoints.websecure.address=:443"
+      ### Redirect HTTP  to  HTTPs
+      - "--entrypoints.web.http.redirections.entryPoint.to=websecure"
+      - "--entrypoints.web.http.redirections.entrypoint.scheme=https"
+      - "--providers.file.directory=/etc/traefik/dynamic_conf"
+      - "--providers.file.watch=true"
+#      - "--providers.docker.tls.cert=/etc/certs/server.crt"
+#      - "--providers.docker.tls.key=/etc/certs/server.key"
+#
+#      - "--certificatesresolvers.mytlschallenge.acme.tlschallenge=true"
+#      - "--certificatesresolvers.mytlschallenge.acme.email=${SSL_EMAIL}"
+#      - "--certificatesresolvers.mytlschallenge.acme.storage=/letsencrypt/acme.json"
+#      - "--log.level=DEBUG"
+#      Traefik-Dashboard:
+    labels:
+      - traefik.enable=true
+      - "traefik.http.routers.traefik.entrypoints=web"
+      - "traefik.http.routers.traefik.rule=Host(`traefik.your-domain.local`) && (PathPrefix(`/api`) || PathPrefix(`/dashboard`))"
+      - "traefik.http.routers.trafik.middlewares=traefik-https-redirect"
+      - "traefik.http.middlewares.traefik-https-redirect.redirectscheme.scheme=http"
+      - "traefik.http.routers.traefik.service=api@internal"
+      - "traefik.http.routers.traefik-secure.entrypoints=websecure"
+      - "traefik.http.routers.traefik-secure.rule=Host(`traefik.your-domain.local`) && (PathPrefix(`/api`) || PathPrefix(`/dashboard`))"
+      - "traefik.http.routers.traefik-secure.tls=true"
+      - "traefik.http.services.traefik-secure.loadbalancer.server.port=8080"
+      - "traefik.http.services.traefik-secure.loadbalancer.server.scheme=https"
+      - "traefik.http.routers.traefik-secure.middlewares=auth"
+      - "traefik.http.middlewares.auth.basicauth.users=admin:$$2y$$05$$nepBbAHffF/YlV2l2LHOueM9Sjmwz.oNAcEeI1Qvnci5m5o9aDsOC"
+    networks:
+      - frontend
+    dns:
+      - 10.0.0.1  # IP-Address of your DNS-Server(s)
+    ports:
+      - "80:80"
+      - "443:443"
+      - "8080:8080"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /Configs/traefik/certs/:/certs/:ro
+      - /Configs/traefik/traefik.yml:/etc/traefik/dynamic_conf/conf.yml:ro
+#      - traefik_data:/letsencrypt
+#
+networks:
+  default:
+  frontend:
+    name: frontend
+    external: true
