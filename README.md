@@ -55,9 +55,12 @@ git clone https://github.com/eduke76/Qwen3.8-27B-on-16GB.git
 mkdir -p /Containers/llama-cpp/hf-cache
 mkdir /Containers/llama-cpp/models
 mkdir /Containers/llama-cpp/open-webui
+
+mkdir /Containers/traefik/certs
 ```
 
-### Start the Conainers with docker compose:
+### Start the Containers with docker compose:
+To use the traefik proxy for HTTPs connections, first create a certificate and key file in the folder: /Containers/traefik/certs<br>
 ```
 cd /Containers/traefik
 docker compose up -d
@@ -66,6 +69,12 @@ cd ../llm
 docker compose up -d
 ```
 
+### Check the llm Container
+Execute nvidia-smi from your local host or from inside of the llm container:
+```
+docker exec -it llama-cpp-llm-1 nvidia-smi
+```
+You should see, that llama-server is running and the Qwen3.8-27b Model consumes 13.5GB vRAM after the startup.
 ```
 +-----------------------------------------------------------------------------------------+
 | NVIDIA-SMI 595.99.02              Driver Version: 595.99.02      CUDA Version: 13.2     |
@@ -86,4 +95,20 @@ docker compose up -d
 |=========================================================================================|
 |    0   N/A  N/A          660428      C   /app/llama-server                     14444MiB |
 +-----------------------------------------------------------------------------------------+
+```
+
+## Use the LLM with OpenCode Agent
+### OpenCode Agent Install
+For the latest Installation documentation see [Opencode Docs](https://opencode.ai/product)<br>
+Or run the OpenCode Agent inside a container.
+### Configure OpenCode
+Edit the files unter opencode for your needs and environment and copy the files to your users home directory.<br>
+e.g. for Linux:
+```
+mkdir -p ~/.config/opencode/
+cp -r /Containers/opencode/ ~/.config/opencode/
+```
+### Start OpenCode Agent
+```
+opencode
 ```
