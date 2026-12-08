@@ -1,0 +1,23 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "providers": {
+    "llama-home": {
+      "name": "llama.cpp Local Server",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://llm.your-domain.local:8000/v1",
+        "apiKey": "***Your-AI-API-KEY***"
+      },
+      "models": {
+        "qwen3": {
+          "name": "Qwen3.8-27B",
+          "limit": {
+            "context": 32768,
+            "output": 65536
+          }
+        }
+      }
+    }
+  },
+  "model": "llama-home/qwen3"
+}
