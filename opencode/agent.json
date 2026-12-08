@@ -1,0 +1,74 @@
+{
+  "ingestion": {
+    "file_extensions": [
+      ".cs", ".ps1", ".sln", ".csproj", ".config", ".snk",
+      ".py", ".js", ".ts", ".jsx", ".tsx",
+      ".java", ".kt", ".kts",
+      ".go", ".rs", ".cpp", ".c", ".h",
+      ".cs", ".csproj", ".sln", ".config", ".props", ".targets",
+      ".ps1", ".psm1", ".sh", ".bash", ".zsh",
+      ".json", ".yaml", ".yml", ".toml", ".ini", ".cfg",
+      ".md", ".rst", ".adoc", ".txt",
+      ".html", ".css", ".scss", ".sass", ".less",
+      ".vue", ".svelte", ".handlebars", ".hbs", ".ejs", ".pug",
+      ".sql", ".psql", ".dbml",
+      ".tf", ".tfvars", ".bicep",
+      ".env", ".editorconfig", ".gitignore", ".dockerignore",
+      ".npmrc", ".prettierrc", ".eslintrc", ".stylelintrc",
+      ".babelrc",
+      "Dockerfile", "docker-compose.yml",
+      "CMakeLists.txt", ".cmake", ".mk",
+      ".dart", ".lua", ".rb", ".php",
+      ".m", ".mm", ".service", ".unit",
+      ".code-workspace", "tsconfig.json", "jsconfig.json",
+      "package.json", "package-lock.json",
+      "requirements.txt", "Pipfile", "Pipfile.lock",
+      "go.mod", "go.sum", "Cargo.toml", "Cargo.lock",
+      "devcontainer.json"
+    ],
+    "max_file_size_mb": 5,
+    "chunk_size": 4096,
+    "chunk_overlap": 512,
+    "ignore_patterns": [
+      "node_modules/",
+      "dist/",
+      "build/",
+      ".git/"
+    ]
+  },
+
+  "embeddings": {
+    "provider": "llama-home",
+    "model": "Qwen3.8-27B",
+    "batch_size": 64,
+    "normalize": true
+  },
+
+  "retrieval": {
+    "top_k": 8,
+    "min_score": 0.25,
+    "max_context": 12000,
+    "re_rank": true,
+    "re_rank_model": "bge-reranker-large"
+  },
+
+  "agent": {
+    "reasoning_mode": "fast",
+    "allow_parallel_tools": true,
+    "max_iterations": 6,
+    "system_prompt": "You are a high-performance coding assistant. Be concise, accurate, and avoid unnecessary explanations. Prefer direct code changes and actionable steps."
+  },
+
+  "tools": {
+    "enable_shell": true,
+    "enable_fs": true,
+    "enable_git": true,
+    "enable_search": true
+  },
+
+  "cache": {
+    "enabled": true,
+    "ttl_seconds": 3600,
+    "max_entries": 5000
+  }
+}
