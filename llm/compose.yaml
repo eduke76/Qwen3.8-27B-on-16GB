@@ -1,0 +1,142 @@
+services:
+  hf-downloader:
+    image: python:3.11-slim
+    container_name: hf-model-downloader
+    volumes:
+      # Shares the host cache path with both the downloader and sglang
+      - /Containers/llama-cpp/hf-cache:/root/.cache/huggingface
+      - /Containers/llama-cpp/models:/models
+    environment:
+      - HF_TOKEN=***Your-Huggingface-Token***
+    # Command installs the CLI wrapper and explicitly pulls the 3-bit GGUF file
+    command: >
+      sh -c "
+      pip install -U --no-cache-dir 'huggingface_hub[cli]' &&
+      export TARGET_DIR='/models/unsloth/Qwen3.8-27B-GGUF' &&
+      if [ -d \"\$$TARGET_DIR\" ] && [ -n \"\$(find \"\$$TARGET_DIR\" -name '*UD-IQ4_XS*' -type f 2>/dev/null | head -n 1)\" ]; then
+        echo 'Model file matching *UD-IQ4_XS* already exists. Skipping download.';
+      else
+        echo 'Model not found. Downloading...';
+        hf download unsloth/Qwen3.8-27B-GGUF --local-dir \"\$$TARGET_DIR\" --include '*UD-IQ4_XS*';
+        #hf download unsloth/Qwen3.8-27B-GGUF --local-dir /models/unsloth/Qwen3.8-27B-GGUF --include '*UD-IQ4_XS*'
+      fi
+      "
+    networks:
+      - frontend
+
+  llm:
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda
+    domainname: your-domain.local
+    hostname: llm
+    runtime: nvidia
+    labels:
+      - coredns.dockerdns.enable=true
+    environment:
+      - TZ=Europe/Vienna
+      - GGML_CUDA=1
+      - NVIDIA_VISIBLE_DEVICES=all
+      - HF_TOKEN=***Your-Huggingface-Token***
+      ### When we use cpuset, we have to set CPU-Affinity
+      #- VLLM_ENABLE_CUDA_COMPATIBILITY=1  # Enable CUDA Compatibility-Mode
+      ##- CUDA_VERSION="12.9.0"
+      ##Models:
+      ##/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q3_K_XL.gguf
+      ##/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-IQ4_XS.gguf
+    # Command-Options:
+    #   --cache-type-k / -v: q4_0, q8_0
+    #   --flash-attn on  # should be enabled per Default
+    #   --embedding --api
+    command: >
+      --model /models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-IQ4_XS.gguf
+      --alias "Qwen3.8-27B"
+      --host 0.0.0.0 
+      --port 8080 
+      --api-key "***Your-AI-API-KEY***"
+      --ctx-size 32768
+      --cache-type-k q4_0
+      --cache-type-v q4_0
+      --n-gpu-layers 80
+      --flash-attn on
+      --batch-size 4096
+      --ubatch-size 1024
+      --threads 8
+      --threads-batch 8
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f --connect-timeout 4 --max-time 9 http://127.0.0.1:8080/health || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 1200s
+    ipc: host
+    shm_size: '16gb' # Necessary for high-throughput CUDA graph generation
+    ### Bound to Socket 1 (Cores 0-x => lscpu | grep -E "node[0-9]" ) to maximize CPU data stream performance
+    # cpuset: "0-7"
+    ports:
+      - "8000:8080"
+    networks:
+      - frontend
+    volumes:
+      - /Containers/llama-cpp/hf-cache:/root/.cache/huggingface
+      - /Containers/llama-cpp/models:/models
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all  # or 1,2,3,...
+              capabilities: [gpu]
+    depends_on:
+      hf-downloader:
+        condition: service_completed_successfully
+    privileged: true
+    restart: always
+  webui:
+    image: ghcr.io/open-webui/open-webui:main
+    domainname: your-domain.local
+    hostname: ai
+    runtime: nvidia
+    labels:
+      - coredns.dockerdns.enable=true
+      - traefik.enable=true
+      - traefik.http.routers.webui-http.entrypoints=web
+      - "traefik.http.routers.webui-http.rule=Host(`ai.your-domain.local`)"
+      - "traefik.http.routers.webui-http.middlewares=http-to-https"
+      - "traefik.http.middlewares.http-to-https.redirectscheme.scheme=https"
+      - traefik.http.routers.webui.entrypoints=websecure
+      - "traefik.http.routers.webui.rule=Host(`ai.your-domain.local`)"
+      - traefik.http.routers.webui.tls=true
+      #- "traefik.http.routers.webui.middlewares=redir-http-redirect"
+      #- "traefik.http.middlewares.redir-http-redirect.redirectscheme.scheme=http"
+      - traefik.http.services.webui.loadbalancer.server.port=8080
+      - traefik.http.services.webui.loadbalancer.server.scheme=http
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - OPENAI_API_BASE_URL=http://llm:8000/v1
+      #- ENABLE_OLLAMA_API=false
+      - OPENAI_API_KEY="***Your-AI-API-KEY***"
+      - WEBUI_URL=https://ai.your-domain.local
+      - 'WEBUI_SECRET_KEY='
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    ports:
+      - "88:8080"
+    networks:
+      - frontend
+    restart: always
+    volumes:
+      - /Containers/llama-cpp/open-webui:/app/backend/data
+    depends_on:
+      - llm
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all  # or 1,2,3,...
+              capabilities: [gpu]
+
+networks:
+  default:
+  frontend:
+    name: frontend
+    external: true
