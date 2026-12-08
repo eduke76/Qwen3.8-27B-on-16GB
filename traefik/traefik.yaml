@@ -1,0 +1,15 @@
+# Dynamic configuration for Traefik-Proxy
+#
+tls:
+#  stores:
+#    default:
+#      defaultCertificate:
+#        certFile: /certs/your-domain.crt
+#        keyFile: /certs/your-domain.key
+  certificates:
+    # 1st Certificate
+    - certFile: /certs/your-domain.crt
+      keyFile: /certs/your-domain.key
+    # 2nd Certificate
+    # - certFile: ...
+    #   keyFile: ...
